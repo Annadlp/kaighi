@@ -1,0 +1,49 @@
+---
+const cards = [
+["Косатка","Неожиданный помощник или спаситель."],
+["Бубен","Известность или праздник."],
+["Байдара","Мастерство, основанное на навыке и связях, а не принуждении."],
+["Медведь","Сила или терпение."],
+["Княженика","Маленький, но очень приятный сюрприз."],
+["Иголка и напёрсток","Посвящение, передача умения от старших к младшим."],
+["Кайги","Общая яранга, общение и обмен."],
+["Сухой корень","Очищение и защита; возвращение к знаниям старших."],
+["Бола","Ограничение, из которого нужно найти выход."],
+["Батут","Сила коллектива позволяет увидеть больше."],
+["Кит","Изобилие и щедрость, которыми надо делиться."],
+["Собака","Верный друг и спутник."],
+["Росомаха","Опасность; необходимость держать дистанцию."],
+["Унты","Дорога, которую проходят пешком и вместе."],
+["Жирник","Семейный очаг, который становится общим."],
+["Вешала","Совместный труд и ответственность за общую землю."],
+["Мяч","Выздоровление или возвращение в общий круг."],
+["Аехты","Предвидение и авторитет человека, чьё слово важно."],
+["Выделка шкур","Кропотливый труд ради будущего тепла и защиты."],
+["Снегоступы","Помощь, облегчающая трудный путь."],
+["Куик","Весенняя сила, требующая уважения и осторожности."],
+["Олень","Честный обмен и взаимность."],
+["Мир Верхних Людей","Память о предках и покой после завершённого пути."],
+["Журавль","Священный запрет. Если оно лежит, не значит, что надо брать."],
+["Цветки морошки","Тихая сила и незаметная ценность."],
+["Морж","Бережливость и благодарность за дар."],
+["Ворон","Трикстер: находчивость и нарушение привычного порядка."],
+["Сова","Хищник, которого не замечают; внимание к скрытым рискам."]
+];
+---
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>KAIGHI — Оракул живого круга</title></head>
+<body><main><a href="/">← Кайги</a><header><small>KAIGHI · THE LIVING CIRCLE</small><h1>Что принесёт тебе 2027 год?</h1><p>28 образов северного мира. Открой карты своего пути.</p></header>
+<label for="spread">Расклад</label><select id="spread"><option value="7">Путь байдары — 7 карт</option><option value="3">Три следа — 3 карты</option><option value="5">Общий жирник — 5 карт</option><option value="9">Круг Кайги — 9 карт</option></select>
+<button id="shuffle">Перемешать колоду</button><p id="status" aria-live="polite"></p><div id="deck"></div><button id="reveal" disabled>Открыть карты</button><section id="result" aria-live="polite"></section>
+<details><summary>Книга колоды</summary><ol>{cards.map(c=><li><strong>{c[0]}</strong> — {c[1]}</li>)}</ol></details><footer>Авторский современный оракул, вдохновлённый науканской культурой. Символическое размышление, а не достоверное предсказание.</footer></main>
+<script define:vars={{cards}}>
+const positions={3:["Настоящее","Помогающая сила","Направление"],5:["Что я приношу","Что приносит другой","Что объединяет","Что мешает","Что необходимо"],7:["Откуда я отправляюсь","Моё мастерство","Что удерживает","Что поможет","К чему стремлюсь","Какой риск учитывать","Что могу получить и чем поделиться"],9:["Я в центре","Истоки","Способности","Близость","Труд и достаток","Препятствия","Союзники","Что оставить","Новое направление"]};
+const deck=document.getElementById("deck"),spread=document.getElementById("spread"),status=document.getElementById("status"),result=document.getElementById("result"),reveal=document.getElementById("reveal");
+let order=[],chosen=[],opened=false;
+function reset(){order=cards.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}chosen=[];opened=false;result.replaceChildren();render()}
+function render(){deck.replaceChildren();order.forEach((n,i)=>{const b=document.createElement("button");b.className="card";b.type="button";b.setAttribute("aria-label","Карта "+(i+1));b.setAttribute("aria-pressed",String(chosen.includes(n)));b.textContent=opened&&chosen.includes(n)?cards[n][0]:chosen.includes(n)?String(chosen.indexOf(n)+1):"✦";b.disabled=opened;b.onclick=()=>{if(chosen.includes(n))chosen=chosen.filter(x=>x!==n);else if(chosen.length<Number(spread.value))chosen.push(n);render()};deck.append(b)});status.textContent="Выбрано "+chosen.length+" из "+spread.value;reveal.disabled=opened||chosen.length!==Number(spread.value)}
+document.getElementById("shuffle").onclick=reset;spread.onchange=reset;reveal.onclick=()=>{if(chosen.length!==Number(spread.value))return;opened=true;render();chosen.forEach((n,i)=>{const a=document.createElement("article"),h=document.createElement("h2"),p=document.createElement("p");h.textContent=positions[spread.value][i]+" · "+cards[n][0];p.textContent=cards[n][1];a.append(h,p);result.append(a)});result.scrollIntoView({behavior:"smooth"})};reset();
+</script>
+<style is:global>
+*{box-sizing:border-box}body{margin:0;background:#203c4b;color:#f1e8d4;font-family:Georgia,serif;line-height:1.6}main{max-width:800px;margin:auto;padding:24px}a{color:inherit}header{text-align:center;padding:40px 0}small{letter-spacing:.2em}h1{font-size:clamp(32px,6vw,56px);line-height:1.1}button,select{font:inherit;padding:12px;border:1px solid #b5a17b;border-radius:8px;background:#294957;color:#f1e8d4;cursor:pointer;margin:6px 0}select{max-width:100%}button:disabled{opacity:.65;cursor:default}#deck{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:18px 0}.card{aspect-ratio:2/3;margin:0;min-width:0;padding:4px;overflow-wrap:anywhere;font-size:clamp(10px,2vw,18px);background:radial-gradient(ellipse,#365866,#182e39);outline:1px solid #b5a17b;outline-offset:-5px}.card[aria-pressed=true]{background:#9a734a;color:white}#reveal{width:100%;background:#b5a17b;color:#172e39}article{border-top:1px solid #b5a17b;padding:12px 0}h2{font-size:20px}details,footer{margin-top:32px}footer{font-size:14px}li{margin:8px 0}@media(max-width:450px){main{padding:16px}#deck{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style></body></html>
