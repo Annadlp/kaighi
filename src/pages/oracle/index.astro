@@ -1,86 +1,365 @@
----
-const cards = [
-["Косатка","Неожиданный помощник или спаситель."],
-["Бубен","Известность или праздник."],
-["Байдара","Мастерство, основанное на навыке и связях, а не принуждении."],
-["Медведь","Сила или терпение."],
-["Княженика","Маленький, но очень приятный сюрприз."],
-["Иголка и напёрсток","Посвящение, передача умения от старших к младшим."],
-["Кайги","Общая яранга, общение и обмен."],
-["Сухой корень","Очищение и защита; возвращение к знаниям старших."],
-["Бола","Ограничение, из которого нужно найти выход."],
-["Батут","Сила коллектива позволяет увидеть больше."],
-["Кит","Изобилие и щедрость, которыми надо делиться."],
-["Собака","Верный друг и спутник."],
-["Росомаха","Опасный враг, которого нельзя недооценивать; необходимость держаться подальше."],
-["Унты","Дорога, которую проходят пешком и вместе."],
-["Жирник","Обретение пары или семьи, начало совместной жизни, создание общего очага."],
-["Вешала","Совместный труд и ответственность за общую землю."],
-["Мяч","Выздоровление или возвращение в общий круг."],
-["Аехты","Предвидение и авторитет человека, чьё слово важно."],
-["Выделка шкур","Кропотливый труд ради будущего тепла и защиты."],
-["Снегоступы","Помощь, облегчающая трудный путь."],
-["Куик","Весенняя сила, требующая уважения и осторожности."],
-["Олень","Честный обмен и взаимность."],
-["Мир Верхних Людей","Память о предках и покой после завершённого пути."],
-["Журавль","Священный запрет. Если оно лежит, не значит, что надо брать."],
-["Цветки морошки","Тихая сила и незаметная ценность."],
-["Морж","Бережливость и благодарность за дар."],
-["Ворон","Трикстер: находчивость и нарушение привычного порядка."],
-["Сова","Хищник, которого не замечают; внимание к скрытым рискам."]
-];
----
-<!doctype html>
-<html lang="ru"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>KAIGHI — Оракул живого круга</title></head>
-<body><main><a href="/">← Кайги</a><header><small>KAIGHI · THE LIVING CIRCLE</small><h1>Что принесёт тебе 2027 год?</h1><p>28 образов северного мира. Открой карты своего пути.</p></header>
-<label for="spread">Расклад</label><select id="spread"><option value="7">Путь байдары — 7 карт</option><option value="3">Три следа — 3 карты</option><option value="5">Общий жирник — 5 карт</option><option value="9">Круг Кайги — 9 карт</option><option value="12">Круг года — 12 месяцев</option></select>
-<button id="shuffle">Перемешать колоду</button><p id="status" aria-live="polite"></p><div id="deck"></div><button id="reveal" disabled>Открыть карты</button><section id="result" aria-live="polite"></section>
-<details><summary>Книга колоды</summary><ol>{cards.map(c=><li><strong>{c[0]}</strong> — {c[1]}</li>)}</ol></details><footer>Авторский современный оракул, вдохновлённый науканской культурой. Символическое размышление, а не достоверное предсказание.</footer></main>
-<script define:vars={{cards}}>
-const positions={12:["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"],3:["Настоящее","Помогающая сила","Направление"],5:["Что я приношу","Что приносит другой","Что объединяет","Что мешает","Что необходимо"],7:["Откуда я отправляюсь","Моё мастерство","Что удерживает","Что поможет","К чему стремлюсь","Какой риск учитывать","Что могу получить и чем поделиться"],9:["Я в центре","Истоки","Способности","Близость","Труд и достаток","Препятствия","Союзники","Что оставить","Новое направление"]};
-const deck=document.getElementById("deck"),spread=document.getElementById("spread"),status=document.getElementById("status"),result=document.getElementById("result"),reveal=document.getElementById("reveal");
-let order=[],chosen=[],opened=false;
-const insights=[
-["Не всякая помощь приходит по приглашению. Оставь пространство для неожиданного союзника, но оценивай его по поступкам.","Прими поддержку, не отдавая право решать за себя.","союзники"],
-["Быть услышанным и быть понятым — разные вещи. Праздник возвращает людям ощущение общности.","Подумай, что достойно публичного внимания и что лучше оставить личным.","общность"],
-["Байдара держится на мастерстве и согласованности людей. Принуждение не заменяет доверия.","Укрепляй навык и связи, на которых держится твой путь.","мастерство"],
-["Сила проявляется и в способности выждать. Не всякое сопротивление требует немедленного ответа.","Различай терпение и пассивность: выбери момент действия.","границы"],
-["Маленькая радость ценна сама по себе, даже если не меняет всей жизни.","Оставь время для удовольствия, которое не нужно заслуживать.","радость"],
-["Умение живёт, когда переходит из рук в руки. Ученичество не должно длиться бесконечно.","Назови то, чему хочешь научиться, и то, чему уже можешь научить.","мастерство"],
-["В общей яранге люди не обязаны думать одинаково, чтобы услышать друг друга.","Найди разговор, в котором можно и говорить, и слушать.","общность"],
-["В семейной памяти автора сухим корнем окуривали после дурных снов для защиты от злых духов. В раскладе это образ заботы и восстановления спокойствия.","Вернись к безопасной практике, которая помогает почувствовать опору.","границы"],
-["Связанные ноги не означают утрату способности идти. Ограничение нужно сначала распознать.","Определи один конкретный узел, который можно развязать.","границы"],
-["Коллективное усилие открывает обзор, недоступный одному человеку.","Попроси других взглянуть на ситуацию с иной точки зрения.","общность"],
-["Изобилие приобретает смысл, когда его разделяют. Щедрость не требует истощать себя.","Реши, какую часть полученного можно передать другим.","взаимность"],
-["Верность обнаруживается в совместно пройденном пути, а не в обещаниях.","Замечай людей, чьи действия подтверждают надёжность.","союзники"],
-["Росомаха — образ опасного врага, которого, по авторскому описанию, боятся даже медведи. Размер и могущество не гарантируют безопасности. Не всякое противостояние стоит продолжать; сама карта не доказывает существования врага.","Оцени реальные поступки и выбирай безопасную дистанцию.","границы"],
-["Дорога складывается из шагов, а совместный путь требует согласованного темпа.","Выбери ближайший достижимый шаг и подходящих спутников.","путь"],
-["Жирник — обретение пары или семьи. Общий очаг возникает там, где двое добровольно соединяют свои жизни и вкладываются в тепло и заботу.","Подумай, с кем ты хотела бы разделить жизнь и какие взаимные усилия необходимы для создания семьи.","взаимность"],
-["Общая земля предполагает не только право пользоваться, но и обязанность заботиться.","Уточни, кто участвует в труде, решениях и распределении результатов.","взаимность"],
-["Возвращение в круг означает возможность вновь участвовать после отсутствия. Это не медицинский прогноз.","Найди посильный способ восстановить связь с людьми или любимым делом.","общность"],
-["Авторитет предсказателя погоды связан с наблюдением и опытом. Уважение к знанию не отменяет проверки.","Отделяй признаки перемен от догадок и опирайся на опыт.","мастерство"],
-["Тепло будущего требует кропотливой работы сегодня. Но обработка должна иметь момент завершения.","Определи критерий готовности, чтобы труд превратился в результат.","мастерство"],
-["Подлинная помощь облегчает путь, а не требует пройти больше.","Выбирай поддержку, которая увеличивает самостоятельность.","союзники"],
-["Весенняя река напоминает, что не всякой силой можно управлять.","Учитывай масштаб перемен и оставляй запас времени.","путь"],
-["Честный обмен предполагает пользу для обеих сторон.","Проверь, взаимны ли обязательства и понятны ли условия.","взаимность"],
-["Образ предков и завершения пути предлагает уважать память. Он не предсказывает смерть.","Позволь завершённому остаться в прошлом, сохранив его смысл.","память"],
-["В семейной памяти автора на журавлей нельзя было охотиться: считалось, что в них души ушедших. Если оно лежит, не значит, что надо брать.","Отделяй доступность от права присвоить.","границы"],
-["Незаметное достоинство не становится менее ценным из-за отсутствия признания.","Обрати внимание на маленькую возможность или недооценённое умение.","радость"],
-["Благодарность за дар выражается в бережном использовании.","Посмотри, какие ресурсы уже есть и как избежать их напрасной траты.","взаимность"],
-["Трикстер меняет привычный порядок и обнаруживает обходные пути. Изобретательность не оправдывает обман.","Ищи нестандартный вариант, не нарушая чужих границ.","путь"],
-["Незаметный хищник — образ того, что ускользает от внимания, а не доказательство тайной угрозы.","Проверяй детали и не приписывай людям скрытые намерения без оснований.","границы"]
-];
-const roles={3:["state","help","goal"],5:["skill","state","help","risk","goal"],7:["state","skill","risk","help","goal","risk","outcome"],9:["state","memory","skill","state","state","risk","help","memory","goal"],12:Array(12).fill("month")};
-const frames={state:"Эта позиция предлагает посмотреть на нынешние обстоятельства через образ карты.",help:"Здесь образ становится ресурсом: ищи его проявление в доступных тебе людях, навыках и обстоятельствах.",goal:"Здесь карта обозначает качество жизни, к которому можно стремиться, а не гарантированное событие.",skill:"В этой позиции образ раскрывает способность, которую можно развивать и применять.",risk:"В этой позиции важно увидеть обратную сторону образа: его отсутствие, избыток или неуместное применение.",outcome:"Это возможный смысл результата и вопрос о том, чем ты сможешь поделиться.",memory:"Эта позиция связывает образ с прошлым: что сохранить, а что отпустить?",month:"Это тема для размышления в течение месяца, а не календарный прогноз."};
-const pairTexts={"4-13":"Даже большая сила не гарантирует безопасности перед опасным противником.","13-27":"Находчивость может помочь избежать ненужного противостояния.","12-13":"Верный союзник перед лицом опасности.","8-13":"Необходимость защиты и восстановления спокойствия.","13-14":"Иногда лучше покинуть опасное место, чем продолжать противостояние.","13-28":"Явная и незаметная опасность: проверяй обстоятельства, не принимай догадки за факты.","12-15":"Верный спутник жизни и возможность создания семьи.","14-15":"Начало совместного жизненного пути.","1-15":"Неожиданная встреча или помощь на пути к обретению семьи.","2-15":"Свадьба или семейное торжество как символическая возможность.","11-15":"Семейный достаток и щедрость.","9-15":"Семейные обстоятельства, ограничивающие свободу.","15-27":"Необычный союз или нестандартное развитие отношений.","15-25":"Тихая, неприметная любовь.","9-17":"От ограничения к возвращению в общий круг. Помощь и участие могут расширить свободу.","17-24":"Принадлежность без утраты собственных границ.","9-24":"Различай навязанное ограничение и этическую границу, которую выбираешь сам.","11-24":"Изобилие не даёт права брать всё.","24-27":"Не каждый запрет допустимо обходить хитростью.","15-22":"Общий очаг держится на взаимности.","11-26":"Щедрость и бережливость дополняют друг друга.","18-19":"Авторитет вырастает из кропотливой работы.","6-18":"Опыт становится наследием, когда его передают.","5-25":"Маленькие радости и незаметные возможности заслуживают внимания.","13-15":"Безопасность и тепло требуют реальных границ.","5-15":"Неожиданная романтическая радость; маленькое счастье на пути к общему очагу.","1-20":"Неожиданная поддержка облегчает путь.","6-8":"Забота и защитные знания передаются между поколениями."};
-function pair(a,b){const key=[a+1,b+1].sort((x,y)=>x-y).join("-");if(pairTexts[key])return pairTexts[key];const x=insights[a][2],y=insights[b][2];return x===y?"Оба образа возвращают к теме «"+x+"». Рассмотри, как их советы дополняют друг друга. "+insights[b][1]:"Встречаются две темы: «"+x+"» и «"+y+"». Попробуй соединить их, не жертвуя одной ради другой. "+insights[b][1]}
-function block(title,body){const a=document.createElement("article"),h=document.createElement("h2");h.textContent=title;a.append(h);for(const line of body){const p=document.createElement("p");p.textContent=line;a.append(p)}result.append(a)}
-function deepReading(){const mode=spread.value;block("Общий смысл расклада",["Путь начинается с образа «"+cards[chosen[0]][0]+"» и завершается образом «"+cards[chosen[chosen.length-1]][0]+"». "+pair(chosen[0],chosen[chosen.length-1]),"Читай карты как приглашение к размышлению, а не как неизбежный сценарий."]);chosen.forEach((n,i)=>block((i+1)+". "+positions[mode][i]+" · "+cards[n][0],[cards[n][1],frames[roles[mode][i]],insights[n][0],"Практический совет: "+insights[n][1]]));for(let i=1;i<chosen.length;i++)block(cards[chosen[i-1]][0]+" + "+cards[chosen[i]][0],[pair(chosen[i-1],chosen[i])]);if(mode==="12"){["Зима и начало года","Весна","Лето","Осень и завершение года"].forEach((t,i)=>{const group=chosen.slice(i*3,i*3+3);block(t,[pair(group[0],group[1]),pair(group[1],group[2])])})}const themes={};chosen.forEach(n=>{const t=insights[n][2];themes[t]=(themes[t]||0)+1});const dominant=Object.keys(themes).sort((a,b)=>themes[b]-themes[a])[0];block("Главная повторяющаяся тема",[dominant+". В раскладе она появляется "+themes[dominant]+" раз. "+insights[chosen.find(n=>insights[n][2]===dominant)][1]]);block("Послание пути",[insights[chosen[chosen.length-1]][0],insights[chosen[chosen.length-1]][1]]);const print=document.createElement("button");print.textContent="Распечатать или сохранить расклад";print.onclick=()=>window.print();result.append(print)}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оракул Кайги 2027</title>
+<meta name="description" content="Оракул Кайги: колода из 28 карт с образами северного мира и пять раскладов на 2027 год. Человек вытягивает карты по одной, они складываются в общий берег от ночи к дню, затем читает толкование каждой. Рисованные силуэты на закатном небе. Oracle card deck, расклад, гадание.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Prata&display=swap">
+<style is:inline>
+:root{--night:#1c2a35;--dusk:#4b5a69;--dawn:#e2a987;--paper:#f7f1e8;--ink:#241f1c;--muted:#655d57;--line:#d9cec0;--ember:#8f463e;--white:#fffaf1;--lamp:#f3a742;
+--display:Prata,Georgia,serif;--gut:clamp(16px,5vw,64px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color-scheme:light;background:var(--paper);color:var(--ink);font:17px/1.6 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+p{margin:0}a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:var(--gut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-function reset(){order=cards.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}chosen=[];opened=false;result.replaceChildren();render()}
-function render(){deck.replaceChildren();order.forEach((n,i)=>{const b=document.createElement("button");b.className="card";b.type="button";b.setAttribute("aria-label","Карта "+(i+1));b.setAttribute("aria-pressed",String(chosen.includes(n)));b.textContent=opened&&chosen.includes(n)?cards[n][0]:chosen.includes(n)?String(chosen.indexOf(n)+1):"✦";b.disabled=opened;b.onclick=()=>{if(chosen.includes(n))chosen=chosen.filter(x=>x!==n);else if(chosen.length<Number(spread.value))chosen.push(n);render()};deck.append(b)});status.textContent="Выбрано "+chosen.length+" из "+spread.value;reveal.disabled=opened||chosen.length!==Number(spread.value)}
-document.getElementById("shuffle").onclick=reset;spread.onchange=reset;reveal.onclick=()=>{if(chosen.length!==Number(spread.value))return;opened=true;render();deepReading();result.scrollIntoView({behavior:"smooth"})};reset();
+/* Карта */
+.card{position:relative;aspect-ratio:2/3;container-type:inline-size;border-radius:4%/2.7%;overflow:hidden;background:#131c23}
+.card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.card b{position:absolute;inset:auto 4% 0;height:20%;display:grid;place-items:center;text-align:center;font:400 clamp(12px,10cqw,27px)/1.1 var(--display);color:var(--white)}
+</style>
+</head>
+<body>
+
+<style is:inline>
+.night{background:linear-gradient(var(--night),#33434f 55%,var(--dusk) 86%,#8d7f80 97%,var(--dawn));color:var(--white);padding-bottom:36px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px 24px;padding-block:14px;flex-wrap:wrap}
+.top a{text-decoration:none;padding:10px 0}
+.top>a{font:400 24px/1 var(--display)}
+.top nav{display:flex;flex-wrap:wrap;gap:0 20px;font-size:15px}
+.top nav a:hover,.top [aria-current]{text-decoration:underline;text-underline-offset:6px}
+.intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 40px;padding-block:14px 20px}
+.intro h1{font-size:clamp(32px,4.4vw,52px)}
+.intro p{color:#d5dcdf}
+.pick{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.pick legend{padding:0;margin-bottom:8px;color:#d5dcdf;font-size:15px}
+.pick label{position:relative;display:block;padding:9px 16px;border-radius:5px;background:#ffffff14;cursor:pointer;line-height:1.3}
+.pick label:hover{background:#ffffff26}
+.pick span{display:block;font-size:14px;color:#c9d2d6}
+.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pick label:has(:checked){background:var(--paper);color:var(--ink)}
+.pick label:has(:checked) span{color:var(--muted)}
+.pick label:has(:focus-visible){outline:3px solid var(--lamp);outline-offset:3px}
+.pick:disabled label:not(:has(:checked)){opacity:.4}.pick:disabled input{cursor:default}
+.ask{padding-block:26px 16px;min-height:118px}
+.ask h2{font-size:clamp(24px,3vw,34px)}
+.ask p{color:#d5dcdf;margin-top:4px}
+
+.table{display:grid;gap:14px 3px;width:100%}
+.n3{grid-template-columns:repeat(3,minmax(0,170px));justify-content:start}
+.n5{grid-template-columns:repeat(5,minmax(0,170px));justify-content:start}
+.n7{grid-template-columns:repeat(7,minmax(0,1fr))}
+.n9{grid-template-columns:repeat(3,minmax(0,140px));justify-content:start}
+.n12{grid-template-columns:repeat(12,minmax(0,1fr))}
+.slot em{display:none;font-style:normal;color:#fff;font-size:13px;overflow-wrap:anywhere}
+.slot{display:block;text-align:start;width:100%;align-self:start;cursor:default}
+.slot i{display:block;font-style:normal;font-size:14px;line-height:1.25;padding:7px 4px 0 2px;color:#dfe4e6;min-height:42px}
+.hole{aspect-ratio:2/3;border-radius:4%/2.7%;background:#0f1a2338}
+.next .hole{background:#f3a74233;box-shadow:inset 0 0 0 2px var(--lamp)}
+.next i{color:#fff}
+.done .slot{cursor:pointer}
+.done .slot:hover .card{filter:brightness(1.1)}
+.slot[aria-pressed=true] .card{box-shadow:0 0 0 3px var(--lamp);z-index:1}
+.flip{position:relative;transform-style:preserve-3d}
+.flip .bk{position:absolute;inset:0;transform:rotateY(180deg)}
+.flip>*{backface-visibility:hidden}
+
+.fan{display:flex;overflow-x:auto;overflow-y:hidden;padding:26px 76px 14px 4px;margin-top:4px;scrollbar-width:thin;scrollbar-color:#ffffff55 transparent}
+.fan button{flex:1 0 38px;height:162px;position:relative}
+.fan .card{position:absolute;left:0;top:0;width:108px;box-shadow:-3px 0 8px #0d151b66;transition:transform .18s}
+.fan button:hover .card,.fan button:focus-visible .card{transform:translateY(-18px)}
+.fan button:focus-visible{outline:0}.fan button:focus-visible .card{box-shadow:0 0 0 3px var(--lamp)}
+.fan .gone{visibility:hidden}
+.done~#drawing{display:none}
+@media(min-width:761px){
+ main{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:32px;align-items:end}
+ main>*,.fan{grid-column:1/-1}#drawing{display:contents}
+ .ask{grid-area:3/1}#drawing .tools{grid-area:3/2;margin:0 0 18px}#table{grid-row:4}.fan{grid-row:5}
+ .fan button{flex-basis:33px}
+ .n12 .card b{display:none}.n12 em{display:block}
+ main:has(.n9){grid-template-columns:minmax(0,420px) minmax(0,1fr);grid-template-rows:auto auto auto auto auto 1fr;column-gap:48px;align-items:start}
+ main:has(.n9) .ask{grid-area:3/2}main:has(.n9) #drawing .tools{grid-area:4/2}
+ main:has(.n9) #table{grid-area:3/1/7/2;margin-top:28px;width:100%}main:has(.n9) .fan{grid-area:5/2;margin-top:20px}
+ main:has(.n9) .fan button{flex-basis:15px}
+}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.btn{min-height:46px;padding:10px 20px;border-radius:5px;background:var(--lamp);color:#231a10;font-weight:600}
+.btn:hover{filter:brightness(1.07)}
+.btn.soft{background:#111b2359;color:var(--white);font-weight:400}
+.btn:disabled{opacity:.4;cursor:default;filter:none}
+@media(max-width:760px){
+ .n5,.n7,.n12{display:flex;width:auto;overflow-x:auto;gap:3px;margin-inline:calc(var(--gut)*-1);padding:4px var(--gut);scroll-snap-type:x proximity;scroll-padding-inline:var(--gut)}
+ .n5>*,.n7>*,.n12>*{flex:0 0 124px;scroll-snap-align:start}
+ .fan{margin-inline:calc(var(--gut)*-1);padding-left:var(--gut)}
+ .pick{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--gut)*-1);padding:0 var(--gut) 6px}
+ .pick legend{padding-left:0}.pick label{flex:none}
+ .ask{padding-top:18px;min-height:104px}
+ .top{padding-block:12px 0}.top nav{gap:0 16px;flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:3px}.top nav a{flex:none}
+ .n9:not(.done){grid-template-columns:repeat(3,74px);gap:3px}.n9:not(.done) i{display:none}
+}
+</style>
+<div class="night">
+<header class="wrap top">
+ <a href="/">KAIGHI</a>
+ <nav aria-label="Главная навигация">
+  <a href="/oracle/" aria-current="page">Оракул 2027</a><a href="/podcast/">Подкаст</a><a href="/stories/">Рассказы</a><a href="/night-tales/">Предания</a><a href="/kitchen/">Кухня</a><a href="/#blog">Блог</a><a href="/#contacts">Контакты</a>
+ </nav>
+</header>
+<main class="wrap">
+ <div class="intro">
+  <h1>Что принесет тебе 2027 год?</h1>
+  <p>28 образов северного мира. Открой карты своего пути.</p>
+ </div>
+ <fieldset class="pick" id="pick"><legend>Расклад</legend></fieldset>
+ <div class="ask" aria-live="polite"><h2 id="askT"></h2><p id="askP"></p></div>
+ <div id="table"></div>
+ <div id="drawing">
+  <div class="fan" id="fan" role="group" aria-label="Колода рубашкой вверх"></div>
+  <div class="tools">
+   <button class="btn" id="rand">Вытянуть наугад</button>
+   <button class="btn soft" id="again">Перемешать</button>
+   <button class="btn soft" id="last" hidden>Вернуться к прошлому раскладу</button>
+  </div>
+ </div>
+</main>
+</div>
+
+<style is:inline>
+.read{padding-block:clamp(36px,5vw,64px) 0}
+.one{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:start}
+.one .pos{color:var(--ember);font-weight:600}
+.one h2{font-size:clamp(34px,5vw,56px);margin:4px 0 16px}
+.one .mean{font:400 clamp(20px,2.2vw,25px)/1.4 var(--display);max-width:32ch;margin-bottom:20px}
+.one .txt{max-width:62ch}
+.one .tip{max-width:62ch;margin-top:18px;padding:16px 20px;background:#ead1cc;border-radius:5px}
+.one .tip b,.sum b{display:block;font-weight:600}
+.one .frame{max-width:62ch;margin-top:16px;color:var(--muted);font-size:15px}
+.step{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+.read .btn{background:#22333e;color:var(--white)}.read .btn.soft{background:#e6dccd;color:var(--ink)}
+.sum{margin-top:clamp(44px,6vw,80px)}
+.sum h2,.book h2{font-size:clamp(28px,3.6vw,42px);margin-bottom:22px}
+.sum>p{max-width:66ch;margin-bottom:12px}
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:22px 32px;margin:26px 0}
+.pair{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}
+.pair div{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+.pair .card b{display:none}
+.pair h3{font-size:18px;margin-bottom:4px}.pair p{font-size:16px;line-height:1.45}
+@media(max-width:640px){.one{grid-template-columns:minmax(0,1fr)}.one .card{width:210px}}
+.book{padding-block:clamp(48px,6vw,84px)}
+.book>p{max-width:60ch;margin:-12px 0 26px;color:var(--muted)}
+.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:26px 14px}
+.all p{font-size:15px;line-height:1.4;margin-top:8px}
+footer{background:#22333e;color:#dfe4e6;font-size:15px;padding-block:28px}
+footer p{max-width:70ch}
+.paper{display:none}
+@media print{body{background:#fff;color:#000}.night,.one,.sum,.book,footer,.tools{display:none!important}.paper{display:block}.paper section{break-inside:avoid;margin-bottom:16px}}
+</style>
+<div class="wrap read" id="read" hidden>
+ <section class="one" id="one" tabindex="-1" aria-live="polite"></section>
+ <section class="sum" id="sum"></section>
+ <div class="tools"><button class="btn" id="fresh">Новый расклад</button><button class="btn soft" id="print">Распечатать</button></div>
+ <div class="paper" id="paper"></div>
+</div>
+<section class="wrap book">
+ <h2>Книга колоды</h2>
+ <div class="all" id="all"></div>
+</section>
+<footer><div class="wrap"><p>Авторский современный оракул, вдохновленный науканской культурой. Символическое размышление, а не достоверное предсказание.</p></div></footer>
+
+<script is:inline>
+{
+/* Рисунки карт. Поле 200×300, горизонт y=170, земля начинается около y=236. */
+const I='#131c23',P='#f1ebde',A='#f3a742',R='#c8463f';
+const f=(d,c=I)=>`<path d="${d}" fill="${c}"/>`;
+const s=(d,c=I,w=4)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const cut=(d,w=1.6)=>s(d,P,w);
+const o=(x,y,r,c=I)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const g=(t,x)=>`<g transform="${t}">${x}</g>`;
+const man=(x,y,k=1,arms='')=>g(`translate(${x} ${y}) scale(${k})`,f('M-13 0C-13 -22 -11 -38 -7 -44C-9 -58 9 -58 7 -44C11 -38 13 -22 13 0Z')+o(0,-49,4,P)+arms);
+const flame=(x,y,h=20)=>f(`M${x-5} ${y}C${x-8} ${y-h*.45} ${x-1} ${y-h*.6} ${x} ${y-h}C${x+3} ${y-h*.6} ${x+8} ${y-h*.4} ${x+5} ${y}Z`,A);
+const flower=(x,y,r)=>[0,72,144,216,288].map(a=>`<ellipse cx="${x}" cy="${y-r*.62}" rx="${r*.36}" ry="${r*.5}" fill="${P}" transform="rotate(${a} ${x} ${y})"/>`).join('')+o(x,y,r*.24,A);
+const leaf=(x,y,k,a)=>g(`translate(${x} ${y}) rotate(${a}) scale(${k})`,f('M0 0C-10 -6 -30 -4 -36 -20C-30 -24 -34 -36 -26 -42C-18 -42 -16 -54 0 -60C16 -54 18 -42 26 -42C34 -36 30 -24 36 -20C30 -4 10 -6 0 0Z')+cut('M0 -4V-46M0 -10L-22 -26M0 -10L22 -26',1.8));
+const art=[
+/*Косатка*/f('M20 176C36 122 84 84 132 88C160 90 180 106 184 122C176 134 150 138 128 134C92 134 62 150 42 180C40 192 44 202 38 212C30 204 26 196 26 188C16 190 6 188 0 180C6 176 14 174 20 176Z')+f('M84 104C84 74 98 50 116 38C112 62 118 78 130 92Z')+f('M112 128C108 146 96 158 82 162C82 146 86 134 96 124Z')+f('M182 124C170 134 148 137 128 134C108 134 88 140 72 150C92 126 124 122 150 126C162 128 174 126 182 124Z',P)+`<ellipse cx="150" cy="104" rx="10" ry="4.5" fill="${P}" transform="rotate(16 150 104)"/>`+f('M78 116C88 106 98 104 108 104C102 112 92 116 78 116Z',P)+cut('M14 214C28 206 48 206 62 214M4 224C28 214 58 214 78 224',2.4),
+/*Бубен*/o(100,108,66)+o(100,108,58,P)+`<circle cx="100" cy="108" r="58" fill="${A}" opacity=".45"/>`+s('M100 172V216',I,11)+s('M58 78C74 60 98 54 116 58',P,3)+s('M36 206L150 132',I,5)+o(152,131,7),
+/*Байдара*/[42,68,94,120].map(x=>f(`M${x-11} 184C${x-11} 160 ${x-8} 152 ${x-4} 148C${x-8} 132 ${x+10} 132 ${x+6} 148C${x+11} 154 ${x+12} 168 ${x+12} 184Z`)+o(x+2,143,3.4,P)+s(`M${x+4} 160L${x+22} 176L${x+30} 216`,I,3.4)+`<ellipse cx="${x+31}" cy="219" rx="4" ry="10" fill="${I}" transform="rotate(-10 ${x+31} 219)"/>`).join('')+f('M148 184C148 158 150 146 154 140C150 124 168 124 164 140C170 148 172 164 172 184Z')+o(160,135,3.4,P)+f('M8 166L20 172C60 184 140 184 180 172L194 162C190 190 176 206 154 208H48C26 206 12 190 8 166Z')+cut('M22 182C60 194 140 194 180 180M44 190L50 206M72 193V207M100 194V207M128 193V207M156 189L150 206'),
+/*Медведь*/f('M22 168C24 134 54 116 88 120C110 122 124 114 136 108C142 100 150 98 156 100C160 94 168 96 168 103C178 110 190 122 195 132C194 140 186 142 176 141C168 146 160 152 154 160C152 184 156 208 164 230L170 238H144C138 218 132 200 126 186C108 192 92 192 78 188C76 204 78 220 84 238H54C50 218 46 206 42 198C40 212 38 224 42 238H18C14 214 18 192 22 168Z',P)+f('M126 186C122 204 116 220 116 238H138C140 224 138 206 132 192Z','#cfc8b8')+o(192,131,4)+o(172,117,2.4)+s('M184 141C178 142 174 140 170 138',I,1.6)+s('M78 188C76 176 78 166 84 158M126 186C128 176 128 166 124 158',"#9f9988",2),
+/*Княженика*/s('M100 238C100 200 98 160 104 120',I,4)+leaf(98,212,1.05,-62)+leaf(102,196,1.05,58)+leaf(102,170,.8,-34)+[[104,72],[88,78],[120,78],[80,94],[96,92],[112,92],[128,94],[88,109],[104,109],[120,109],[96,123],[112,123]].map(([x,y])=>o(x,y,10.5,R)+o(x-3,y-3,2.4,'#f0a79a')).join('')+f('M82 72C90 60 98 66 104 56C110 66 118 60 126 72C114 70 94 70 82 72Z'),
+/*Иголка и наперсток*/s('M44 60C10 96 70 118 84 90C96 64 60 50 44 60C80 20 170 40 176 90C180 130 132 120 134 150',A,2.6)+f('M34 50C40 46 48 48 52 56L146 208L36 68C30 62 28 54 34 50Z')+`<ellipse cx="44" cy="60" rx="2.6" ry="7" fill="${P}" transform="rotate(-38 44 60)"/>`+f('M112 236C110 200 116 166 144 164C172 166 178 200 176 236Z')+cut('M112 222C132 228 156 228 176 222',2.4)+[[132,182],[144,178],[156,182],[126,196],[138,193],[150,193],[162,196],[132,208],[144,207],[156,208]].map(([x,y])=>o(x,y,2,P)).join(''),
+/*Кайги*/s('M100 108L74 62M100 108L88 52M100 108L102 46M100 108L116 54M100 108L130 66M100 108L64 78M100 108L140 80',I,4)+f('M6 240C10 172 52 112 92 102H108C148 112 190 172 194 240Z')+cut('M92 104C64 132 44 184 40 240M108 104C136 132 156 184 160 240M100 102V172M18 192C36 184 52 180 66 180M134 180C148 180 166 184 182 192M46 136C80 128 120 128 154 136')+f('M72 240L78 178H122L128 240Z',A)+s('M70 240L78 176H122L130 240',I,6)+f('M84 240C86 222 90 216 100 216C110 216 114 222 116 240Z','#a55a24'),
+/*Сухой корень*/f('M78 104C84 98 116 98 124 106C130 140 112 164 116 190C118 212 108 226 98 240C102 218 92 204 90 184C86 156 70 134 78 104Z')+s('M86 140C64 146 52 162 34 164M90 176C70 184 66 200 46 208M118 130C140 138 150 154 170 154M114 182C130 190 138 206 158 212',I,7)+s('M52 158C44 170 36 172 28 184M150 146C158 164 166 168 172 180',I,4)+cut('M94 114C90 140 100 158 100 184M108 116C112 136 102 150 106 172',2)+f('M76 106C82 92 118 92 126 108C112 116 88 116 76 106Z',A)+f('M88 105C94 99 108 99 114 106C106 110 96 110 88 105Z',R)+s('M94 90C78 72 112 60 96 40C88 30 98 22 102 14',P,4)+s('M112 88C104 74 130 66 120 50C114 40 122 34 124 28',P,2.4),
+/*Бола*/[[34,178],[62,202],[96,212],[130,204],[158,182],[172,150]].map(([x,y])=>s(`M92 74Q${(92+x)/2+12} ${(74+y)/2-8} ${x} ${y}`,I,2.8)+`<ellipse cx="${x}" cy="${y+8}" rx="10" ry="14" fill="${I}"/>`+cut(`M${x-8} ${y+6}H${x+8}`,2)).join('')+f('M92 76C80 62 70 50 68 26C84 36 94 52 98 72Z',P)+f('M94 76C92 56 98 40 112 26C116 44 110 62 100 76Z',P)+s('M90 74L70 30M96 74L110 32',I,1.4)+o(94,76,7,A),
+/*Батут*/g('translate(100 82) rotate(-8)',f('M-12 22C-14 0 -10 -12 -6 -18C-10 -34 12 -34 8 -18C14 -10 14 4 12 22Z')+o(1,-23,4,P)+s('M-10 -10L-34 -26M11 -10L36 -28M-6 20L-14 46M6 20L16 44',I,8))+s('M84 142V160M100 146V170M116 142V160',P,2)+f('M46 194Q100 214 154 194L160 200Q100 226 40 200Z',A)+[16,40,160,184].map((x,i)=>man(x,240,1)+s(`M${x} ${204}L${i<2?46+i*6:154-(3-i)*6} 197`,I,6)).join('')+man(76,244,.85)+man(100,246,.85)+man(124,244,.85),
+/*Кит*/f('M78 222C92 194 94 168 88 144C62 148 26 130 8 84C36 84 74 92 98 118C104 120 106 118 108 116C130 90 166 78 194 80C178 128 142 148 114 144C110 168 114 194 126 222Z')+cut('M24 96C46 98 70 108 86 126M178 92C156 96 132 106 116 124M102 136V170',2)+s('M44 100V116M62 110V128M152 104V122M136 112V130',P,1.4)+cut('M48 218C62 208 78 208 92 216C108 224 128 208 152 218M30 228C70 218 130 232 176 224',2.6),
+/*Собака*/s('M66 222C26 226 18 184 44 174C58 170 62 184 52 188',I,13)+f('M56 240C46 200 58 156 86 134C94 120 96 106 98 92L96 58L114 76L128 56L134 82C146 86 162 94 172 102C174 112 160 118 146 118C140 122 140 132 142 144C146 176 144 206 148 230L160 240H124L120 194C112 210 106 222 112 240Z')+f('M112 126C120 132 130 130 138 124C142 150 140 176 136 192C126 176 114 152 112 126Z',P)+o(132,92,2.8,A)+o(171,103,4)+cut('M76 176C92 180 100 200 96 226',2),
+/*Росомаха*/f('M44 172C56 136 96 126 126 146C130 136 140 134 144 144C152 146 158 150 164 156L188 172C190 182 182 187 168 186C158 190 152 194 148 200L152 228L164 238H132L124 208C108 214 94 214 82 210L80 228L92 238H58L58 208C48 202 44 194 42 186C32 206 16 216 2 208C0 190 20 170 44 172Z')+s('M48 184C64 154 98 146 128 170',P,8)+s('M136 156C142 154 148 156 152 160',P,4)+o(166,166,2.6,A)+o(188,173,4)+s('M154 239L160 233M144 239L148 233M80 239L84 233M70 239L74 233',P,2),
+/*Унты*/[0,1].map(i=>g(`translate(${i*86+6} ${i*4-2})`,f('M20 84H64C66 124 64 156 66 184C80 196 98 204 100 222C100 236 92 238 84 238H22C16 222 22 196 20 176C16 146 18 112 20 84Z')+f('M16 78H68V100H16Z',P)+s('M18 106H66M20 114H66',A,3.4)+cut('M22 188C36 180 52 178 64 184M22 228H98M44 118V172',2)+[26,36,46,56].map(x=>s(`M${x} 80L${x-3} 98`,'#a9a292',1.8)).join(''))).join(''),
+/*Жирник*/`<ellipse cx="100" cy="146" rx="92" ry="66" fill="${A}" opacity=".22"/><ellipse cx="100" cy="150" rx="66" ry="44" fill="${A}" opacity=".3"/>`+[[34,176,18],[50,178,26],[67,180,34],[84,181,42],[101,181,46],[118,181,42],[135,180,34],[152,178,26],[167,176,18]].map(a=>flame(...a)).join('')+f('M12 174C60 188 140 188 188 174C186 206 154 226 100 226C46 226 14 206 12 174Z')+cut('M20 186C64 200 136 200 180 186',2)+f('M70 224H130L140 242H60Z'),
+/*Вешала*/s('M38 240L62 62M84 240L50 62M126 240L150 62M172 240L138 62',I,7)+s('M20 84H182M28 124H174',I,6)+[78,96,114].map(x=>f(`M${x-7} 84H${x+7}C${x+10} 104 ${x+7} 118 ${x+2} 124L${x+9} 136H${x-9}L${x-2} 124C${x-7} 118 ${x-10} 104 ${x-7} 84Z`,R)+cut(`M${x-6} 94H${x+6}M${x-7} 102H${x+7}M${x-6} 110H${x+6}`,1.6)).join('')+[84,104].map(x=>f(`M${x-8} 124H${x+8}V178C${x+4} 190 ${x-4} 190 ${x-8} 178Z`)+cut(`M${x-3} 132V178M${x+3} 132V178`,1.4)).join(''),
+/*Мяч*/o(100,150,66)+f('M100 84C88 104 88 130 90 140C72 142 48 142 34 150C48 158 72 158 90 160C88 172 88 196 100 216C112 196 112 172 110 160C128 158 152 158 166 150C152 142 128 142 110 140C112 130 112 104 100 84Z',P)+o(100,150,13,R)+s('M58 106C70 112 76 120 80 130M142 106C130 112 124 120 120 130M58 194C70 188 76 180 80 170M142 194C130 188 124 180 120 170',P,2)+f('M40 236C70 228 130 228 160 236Z'),
+/*Аехты*/`<circle cx="150" cy="92" r="30" fill="none" stroke="${P}" stroke-width="1.6"/>`+o(150,92,15,P)+[[34,58],[56,50],[80,46],[60,72]].map(([x,y])=>s(`M${x-9} ${y-3}Q${x-3} ${y-6} ${x} ${y}Q${x+3} ${y-6} ${x+9} ${y-3}`,I,2.2)).join('')+f('M44 242C44 196 50 158 60 138C52 104 98 100 92 136C106 158 112 198 112 242Z')+o(80,124,8.5,P)+s('M90 148L112 128L92 114',I,10)+s('M54 150C44 170 38 184 32 194',I,10)+s('M28 150V242',I,4)+cut('M46 226H110M66 144C70 150 82 150 88 144',2.4),
+/*Выделка шкур*/s('M34 48V240M166 48V240M22 62H178M22 224H178',I,8)+f('M66 84C78 90 122 90 134 84L148 78C146 92 142 100 142 112C146 140 146 160 142 178C144 190 148 196 150 206C138 204 130 198 122 200C108 206 92 206 78 200C70 198 62 204 50 206C52 196 56 190 58 178C54 160 54 140 58 112C58 100 54 92 52 78Z',P)+s('M52 78L36 64M148 78L164 64M50 206L36 222M150 206L164 222M58 112L36 104M55 142L36 142M58 176L36 184M142 112L164 104M145 142L164 142M142 176L164 184M82 89L78 64M118 89L122 64M82 202L78 222M118 202L122 222',I,2)+f('M88 128C98 116 122 124 122 140C116 150 98 150 88 142Z')+s('M118 140L138 168',I,7)+s('M78 112C86 106 96 104 104 106M72 132C76 150 76 160 82 172',"#b9b1a0",2),
+/*Снегоступы*/[[-9,62],[9,138]].map(([a,x])=>g(`translate(${x} 142) rotate(${a})`,`<path d="M0 -92C26 -88 32 -44 28 -4C24 34 10 60 3 92H-3C-10 60 -24 34 -28 -4C-32 -44 -26 -88 0 -92Z" fill="${P}" fill-opacity=".28" stroke="${I}" stroke-width="7"/>`+s('M-29 -36H29M-27 14H27',I,6)+s('M-24 -56L18 -36M24 -56L-18 -36M-14 -78L10 -38M14 -78L-10 -38M-26 -10L20 14M26 -10L-20 14M-28 -32L12 14M28 -32L-12 14M-18 36L14 16M18 36L-14 16M-9 56L8 18M9 56L-8 18',I,1.8)+f('M-13 -28H13L9 6H-9Z',A))).join(''),
+/*Куик*/f('M0 172C40 150 70 156 96 166C120 150 164 148 200 170V244H0Z')+f('M104 166C124 172 128 180 108 188C74 198 54 206 78 218C98 228 110 232 112 246H190C186 226 166 214 140 208C126 202 132 196 146 190C166 180 142 168 104 166Z',P)+f('M96 208L112 204L120 212L106 216ZM134 224L156 222L162 232L142 236ZM118 176L128 176L126 182L116 182Z','#8fb0b8')+o(62,92,26,A)+s('M62 52V40M22 92H10M102 92H114M34 64L26 56M90 64L98 56',A,4),
+/*Олень*/f('M36 146C44 128 96 126 124 132C134 120 140 108 144 96L156 88C170 92 184 104 190 114C188 122 176 122 164 118C160 136 156 152 146 164C142 186 144 210 146 240H134L128 178C110 184 90 184 72 178C66 196 70 216 70 240H58C54 216 50 196 48 178C42 196 40 216 42 240H30C28 210 30 180 36 160L28 152Z')+f('M126 178L118 240H108C112 214 114 196 114 180Z')+f('M146 122C152 128 160 128 164 120C160 146 152 160 142 164C138 150 138 134 146 122Z',P)+s('M148 92C132 74 104 74 96 42M118 70C112 58 114 46 120 36M104 58C94 58 86 54 80 46',I,5)+s('M154 90C148 66 158 48 150 26M153 62C162 54 168 48 170 36M154 80C166 76 176 70 180 62',I,5)+f('M142 96L128 92L138 104Z')+o(164,102,2.6,P),
+/*Мир Верхних Людей*/[[0,'.75',9],[14,'.5',14],[32,'.3',20]].map(([d,op,w])=>`<path d="M-6 ${96+d}C40 ${40+d} 70 ${124+d} 112 ${78+d}C140 ${48+d} 168 ${84+d} 206 ${42+d}" fill="none" stroke="#a6dcc0" stroke-width="${w}" opacity="${op}"/>`).join('')+[[24,40],[60,26],[96,44],[138,22],[176,20],[44,64],[120,58],[186,96]].map(([x,y],i)=>o(x,y,i%3?1.8:2.8,P)).join('')+[[30,150,.62],[58,143,.62],[86,146,.62],[114,138,.62],[142,130,.62],[170,120,.62]].map(([x,y,k])=>g(`translate(${x} ${y}) scale(${k})`,f('M-13 0C-13 -22 -11 -38 -7 -44C-9 -58 9 -58 7 -44C11 -38 13 -22 13 0Z',P))).join('')+man(76,242,.95)+man(104,242,.7),
+/*Журавль*/s('M92 154C96 184 90 212 92 242M106 152C116 172 122 178 112 194L92 200',I,4)+f('M24 176C28 142 62 116 96 118C116 120 126 134 118 148C104 166 70 160 52 174C44 180 34 188 24 176Z',P)+f('M24 176C22 158 34 142 50 134C46 150 56 156 66 162C50 170 42 190 28 192C32 184 26 182 24 176Z')+s('M110 138C136 122 108 88 130 60',P,10)+f('M120 58C124 46 142 46 146 58L186 66L144 70C132 76 122 70 120 58Z',P)+f('M126 52C130 46 140 47 144 54L132 58Z',R)+o(138,60,2.2)+s('M66 140C80 132 96 134 104 140',"#b9b1a0",2),
+/*Цветки морошки*/s('M70 240C74 200 62 160 66 110M132 240C126 210 140 180 134 150',I,4)+leaf(72,214,1,-58)+leaf(74,196,.95,40)+leaf(130,214,1,50)+flower(66,92,46)+flower(136,136,38),
+/*Морж*/f('M4 240C4 176 44 108 98 90C112 70 148 66 162 86C176 100 176 122 168 134C176 166 178 206 174 240Z')+f('M60 240C60 214 76 196 100 194C96 212 104 230 116 240Z','#2b3a44')+`<ellipse cx="156" cy="118" rx="22" ry="17" fill="#33444e"/>`+f('M144 128C142 158 146 184 154 204C160 184 158 154 156 130ZM164 130C166 156 170 176 178 192C180 170 176 146 174 126Z',P)+[[148,112],[156,116],[164,112],[150,121],[163,121]].map(([x,y])=>o(x,y,1.7,P)).join('')+o(140,94,3,P)+cut('M60 130C72 144 76 160 72 178M40 156C52 168 56 180 54 194M88 112C98 120 104 132 104 146',2),
+/*Ворон*/s('M104 192V238M122 184L128 238M94 240H116M118 240H142',I,4)+f('M12 218L54 172C64 134 88 106 120 98C128 78 156 74 168 92L198 108C188 114 178 116 166 116C166 150 146 186 110 196L82 200L30 230Z')+cut('M60 182C84 176 110 158 120 130M50 196C82 196 114 180 132 152M166 104H188',2)+o(154,96,3.2,A)+f('M126 122L118 134L130 132L126 146L138 138',I),
+/*Сова*/f('M0 244C30 214 70 208 100 210C140 208 176 220 200 244Z')+f('M100 56C140 56 152 84 148 112C162 154 148 204 114 222H86C52 204 38 154 52 112C48 84 60 56 100 56Z',P)+o(80,96,15,A)+o(120,96,15,A)+o(80,96,8)+o(120,96,8)+f('M100 102L107 114L100 126L93 114Z')+s('M62 80C72 74 84 76 92 86M138 80C128 74 116 76 108 86',I,3)+s('M74 146L80 152L86 146M96 146L102 152L108 146M118 146L124 152L130 146M84 168L90 174L96 168M106 168L112 174L118 168M94 188L100 194L106 188',I,2.4)+s('M54 128C52 160 62 188 80 206M146 128C148 160 138 188 120 206',"#a9a292",2.4)+s('M88 222V230M94 222V230M106 222V230M112 222V230',A,4)
+];
+/* Тексты колоды: название, значение, толкование, совет, тема */
+const cards=[
+["Косатка","Неожиданный помощник или спаситель.","Не всякая помощь приходит по приглашению. Оставь пространство для неожиданного союзника, но оценивай его по поступкам.","Прими поддержку, не отдавая право решать за себя.","союзники"],
+["Бубен","Известность или праздник.","Быть услышанным и быть понятым — разные вещи. Праздник возвращает людям ощущение общности.","Подумай, что достойно публичного внимания и что лучше оставить личным.","общность"],
+["Байдара","Мастерство, основанное на навыке и связях, а не принуждении.","Байдара держится на мастерстве и согласованности людей. Принуждение не заменяет доверия.","Укрепляй навык и связи, на которых держится твой путь.","мастерство"],
+["Медведь","Сила или терпение.","Сила проявляется и в способности выждать. Не всякое сопротивление требует немедленного ответа.","Различай терпение и пассивность: выбери момент действия.","границы"],
+["Княженика","Маленький, но очень приятный сюрприз.","Маленькая радость ценна сама по себе, даже если не меняет всей жизни.","Оставь время для удовольствия, которое не нужно заслуживать.","радость"],
+["Иголка и наперсток","Посвящение, передача умения от старших к младшим.","Умение живет, когда переходит из рук в руки. Ученичество не должно длиться бесконечно.","Назови то, чему хочешь научиться, и то, чему уже можешь научить.","мастерство"],
+["Кайги","Общая яранга, общение и обмен.","В общей яранге люди не обязаны думать одинаково, чтобы услышать друг друга.","Найди разговор, в котором можно и говорить, и слушать.","общность"],
+["Сухой корень","Очищение и защита; возвращение к знаниям старших.","В семейной памяти автора сухим корнем окуривали после дурных снов для защиты от злых духов. В раскладе это образ заботы и восстановления спокойствия.","Вернись к безопасной практике, которая помогает почувствовать опору.","границы"],
+["Бола","Ограничение, из которого нужно найти выход.","Связанные ноги не означают утрату способности идти. Ограничение нужно сначала распознать.","Определи один конкретный узел, который можно развязать.","границы"],
+["Батут","Сила коллектива позволяет увидеть больше.","Коллективное усилие открывает обзор, недоступный одному человеку.","Попроси других взглянуть на ситуацию с иной точки зрения.","общность"],
+["Кит","Изобилие и щедрость, которыми надо делиться.","Изобилие приобретает смысл, когда его разделяют. Щедрость не требует истощать себя.","Реши, какую часть полученного можно передать другим.","взаимность"],
+["Собака","Верный друг и спутник.","Верность обнаруживается в совместно пройденном пути, а не в обещаниях.","Замечай людей, чьи действия подтверждают надежность.","союзники"],
+["Росомаха","Опасный враг, которого нельзя недооценивать; необходимость держаться подальше.","Росомаха — образ опасного врага, которого, по авторскому описанию, боятся даже медведи. Размер и могущество не гарантируют безопасности. Не всякое противостояние стоит продолжать; сама карта не доказывает существования врага.","Оцени реальные поступки и выбирай безопасную дистанцию.","границы"],
+["Унты","Дорога, которую проходят пешком и вместе.","Дорога складывается из шагов, а совместный путь требует согласованного темпа.","Выбери ближайший достижимый шаг и подходящих спутников.","путь"],
+["Жирник","Обретение пары или семьи, начало совместной жизни, создание общего очага.","Жирник — обретение пары или семьи. Общий очаг возникает там, где двое добровольно соединяют свои жизни и вкладываются в тепло и заботу.","Подумай, с кем ты хотела бы разделить жизнь и какие взаимные усилия необходимы для создания семьи.","взаимность"],
+["Вешала","Совместный труд и ответственность за общую землю.","Общая земля предполагает не только право пользоваться, но и обязанность заботиться.","Уточни, кто участвует в труде, решениях и распределении результатов.","взаимность"],
+["Мяч","Выздоровление или возвращение в общий круг.","Возвращение в круг означает возможность вновь участвовать после отсутствия. Это не медицинский прогноз.","Найди посильный способ восстановить связь с людьми или любимым делом.","общность"],
+["Аехты","Предвидение и авторитет человека, чье слово важно.","Авторитет предсказателя погоды связан с наблюдением и опытом. Уважение к знанию не отменяет проверки.","Отделяй признаки перемен от догадок и опирайся на опыт.","мастерство"],
+["Выделка шкур","Кропотливый труд ради будущего тепла и защиты.","Тепло будущего требует кропотливой работы сегодня. Но обработка должна иметь момент завершения.","Определи критерий готовности, чтобы труд превратился в результат.","мастерство"],
+["Снегоступы","Помощь, облегчающая трудный путь.","Подлинная помощь облегчает путь, а не требует пройти больше.","Выбирай поддержку, которая увеличивает самостоятельность.","союзники"],
+["Куик","Весенняя сила, требующая уважения и осторожности.","Весенняя река напоминает, что не всякой силой можно управлять.","Учитывай масштаб перемен и оставляй запас времени.","путь"],
+["Олень","Честный обмен и взаимность.","Честный обмен предполагает пользу для обеих сторон.","Проверь, взаимны ли обязательства и понятны ли условия.","взаимность"],
+["Мир Верхних Людей","Память о предках и покой после завершенного пути.","Образ предков и завершения пути предлагает уважать память. Он не предсказывает смерть.","Позволь завершенному остаться в прошлом, сохранив его смысл.","память"],
+["Журавль","Священный запрет. Если оно лежит, не значит, что надо брать.","В семейной памяти автора на журавлей нельзя было охотиться: считалось, что в них души ушедших. Если оно лежит, не значит, что надо брать.","Отделяй доступность от права присвоить.","границы"],
+["Цветки морошки","Тихая сила и незаметная ценность.","Незаметное достоинство не становится менее ценным из-за отсутствия признания.","Обрати внимание на маленькую возможность или недооцененное умение.","радость"],
+["Морж","Бережливость и благодарность за дар.","Благодарность за дар выражается в бережном использовании.","Посмотри, какие ресурсы уже есть и как избежать их напрасной траты.","взаимность"],
+["Ворон","Трикстер: находчивость и нарушение привычного порядка.","Трикстер меняет привычный порядок и обнаруживает обходные пути. Изобретательность не оправдывает обман.","Ищи нестандартный вариант, не нарушая чужих границ.","путь"],
+["Сова","Хищник, которого не замечают; внимание к скрытым рискам.","Незаметный хищник — образ того, что ускользает от внимания, а не доказательство тайной угрозы.","Проверяй детали и не приписывай людям скрытые намерения без оснований.","границы"]];
+const spreads={
+7:["Путь байдары","7 карт",["Откуда я отправляюсь","Мое мастерство","Что удерживает","Что поможет","К чему стремлюсь","Какой риск учитывать","Что могу получить и чем поделиться"],["state","skill","risk","help","goal","risk","outcome"]],
+3:["Три следа","3 карты",["Настоящее","Помогающая сила","Направление"],["state","help","goal"]],
+5:["Общий жирник","5 карт",["Что я приношу","Что приносит другой","Что объединяет","Что мешает","Что необходимо"],["skill","state","help","risk","goal"]],
+9:["Круг Кайги","9 карт",["Я в центре","Истоки","Способности","Близость","Труд и достаток","Препятствия","Союзники","Что оставить","Новое направление"],["state","memory","skill","state","state","risk","help","memory","goal"]],
+12:["Круг года","12 месяцев",["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"],Array(12).fill("month")]};
+const frames={state:"Эта позиция предлагает посмотреть на нынешние обстоятельства через образ карты.",help:"Здесь образ становится ресурсом: ищи его проявление в доступных тебе людях, навыках и обстоятельствах.",goal:"Здесь карта обозначает качество жизни, к которому можно стремиться, а не гарантированное событие.",skill:"В этой позиции образ раскрывает способность, которую можно развивать и применять.",risk:"В этой позиции важно увидеть обратную сторону образа: его отсутствие, избыток или неуместное применение.",outcome:"Это возможный смысл результата и вопрос о том, чем ты сможешь поделиться.",memory:"Эта позиция связывает образ с прошлым: что сохранить, а что отпустить?",month:"Это тема для размышления в течение месяца, а не календарный прогноз."};
+/* Сочетания: номера карт с единицы, меньший первым */
+const pairTexts={"4-13":"Даже большая сила не гарантирует безопасности перед опасным противником.","13-27":"Находчивость может помочь избежать ненужного противостояния.","12-13":"Верный союзник перед лицом опасности.","8-13":"Необходимость защиты и восстановления спокойствия.","13-14":"Иногда лучше покинуть опасное место, чем продолжать противостояние.","13-28":"Явная и незаметная опасность: проверяй обстоятельства, не принимай догадки за факты.","12-15":"Верный спутник жизни и возможность создания семьи.","14-15":"Начало совместного жизненного пути.","1-15":"Неожиданная встреча или помощь на пути к обретению семьи.","2-15":"Свадьба или семейное торжество как символическая возможность.","11-15":"Семейный достаток и щедрость.","9-15":"Семейные обстоятельства, ограничивающие свободу.","15-27":"Необычный союз или нестандартное развитие отношений.","15-25":"Тихая, неприметная любовь.","9-17":"От ограничения к возвращению в общий круг. Помощь и участие могут расширить свободу.","17-24":"Принадлежность без утраты собственных границ.","9-24":"Различай навязанное ограничение и этическую границу, которую выбираешь сам.","11-24":"Изобилие не дает права брать все.","24-27":"Не каждый запрет допустимо обходить хитростью.","15-22":"Общий очаг держится на взаимности.","11-26":"Щедрость и бережливость дополняют друг друга.","18-19":"Авторитет вырастает из кропотливой работы.","6-18":"Опыт становится наследием, когда его передают.","5-25":"Маленькие радости и незаметные возможности заслуживают внимания.","13-15":"Безопасность и тепло требуют реальных границ.","5-15":"Неожиданная романтическая радость; маленькое счастье на пути к общему очагу.","1-20":"Неожиданная поддержка облегчает путь.","6-8":"Забота и защитные знания передаются между поколениями."};
+/* Небо идет от ночи (0) к дню (1); дальний берег и земля продолжаются с карты на карту */
+const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-t)+parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
+const sky=[['#22344a','#7f98a3','#33535f'],['#33425e','#b98f95','#375663'],['#4a5f78','#eab08c','#3d5f6b'],['#6f93a8','#f3d3a4','#4c7682'],['#8db4bf','#f3e6c4','#5f8d96']];
+const at=(t,k)=>{const x=t*4,i=Math.min(3,x|0);return mix(sky[i][k],sky[i+1][k],x-i)};
+let uid=0;
+const scene=(n,t=.5,col=2)=>{
+ const id='s'+uid++,X=[0,25,50,75,100,125,150,175,200],lo=at(t,1);
+ const hill=x=>{const w=(x+col*200)/200;return 160-9*Math.sin(w*2.1)-6*Math.sin(w*5.3+1)};
+ const land=x=>{const w=(x+col*200)/200;return 238+2.5*Math.sin(w*3.7)};
+ const line=h=>X.map(x=>x+' '+h(x).toFixed(1)).join('L');
+ return `<svg viewBox="0 0 200 300" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${at(t,0)}"/><stop offset="1" stop-color="${lo}"/></linearGradient></defs><path d="M0 0H200V172H0Z" fill="url(#${id})"/><path d="M${line(hill)}V172H0Z" fill="${mix(lo,at(t,2),.45)}"/><path d="M0 170H200V300H0Z" fill="${at(t,2)}"/>${art[n]}<path d="M${line(land)}V300H0Z" fill="${I}"/></svg>`};
+const face=(n,t,col)=>`<div class="card">${scene(n,t,col)}<b>${cards[n][0]}</b></div>`;
+/* Рубашка: свод кайги изнутри, жерди сходятся к дымовому отверстию */
+const back=`<div class="card"><svg viewBox="0 0 200 300" aria-hidden="true"><path d="M0 0H200V300H0Z" fill="#2f4c5a"/>${Array.from({length:16},(_,i)=>{const a=i*Math.PI/8,c=Math.cos(a),q=Math.sin(a);return `<path d="M${100+c*21} ${150+q*21}L${100+c*190} ${150+q*190}" stroke="${P}" stroke-opacity=".55" stroke-width="2.4"/>`}).join('')}${[46,78,114,154].map(r=>`<circle cx="100" cy="150" r="${r}" fill="none" stroke="${P}" stroke-opacity=".32" stroke-width="1.6"/>`).join('')}<circle cx="100" cy="150" r="21" fill="${A}"/><rect x="5" y="5" width="190" height="290" rx="5" fill="none" stroke="${P}" stroke-opacity=".7" stroke-width="2.5"/></svg></div>`;
+
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ring=[[2,2],[1,1],[1,2],[1,3],[2,3],[3,3],[3,2],[3,1],[2,1]];
+let mode=7,order=[],got=[],cur=0;
+const cell=i=>mode==9?{t:i/8,col:ring[i][1]-1}:mode==12?{t:1-Math.abs(i-5.5)/5.5,col:i}:{t:i/(mode-1),col:i};
+const big=(n,i)=>{const c=cell(i);return face(n,c.t,c.col)};
+const hash=h=>{try{history.replaceState(null,'',location.pathname+location.search+h)}catch{}};
+const store=v=>{try{if(v===undefined)return localStorage.getItem('kaighi-oracle');localStorage.setItem('kaighi-oracle',v)}catch{return null}};
+
+$('pick').insertAdjacentHTML('beforeend',[7,3,5,9,12].map(k=>`<label><input type="radio" name="spread" id="sp${k}" value="${k}">${spreads[k][0]}<span>${spreads[k][1]}</span></label>`).join(''));
+
+function start(m=mode){
+ mode=+m;got=[];cur=0;$('sp'+mode).checked=true;
+ order=cards.map((_,i)=>i);for(let i=27;i>0;i--){const j=Math.random()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}
+ $('fan').innerHTML=order.map((_,i)=>`<button data-i="${i}" tabindex="${i?-1:0}" aria-label="Закрытая карта ${i+1}">${back}</button>`).join('');
+ $('fan').scrollLeft=0;$('read').hidden=true;$('drawing').hidden=false;
+ const old=store();$('last').hidden=!old;
+ if(location.hash)hash('');
+ table();ask();
+}
+function table(){
+ const el=$('table');el.className='table n'+mode+(got.length==mode?' done':'');
+ el.innerHTML=spreads[mode][2].map((p,i)=>`<button class="slot${i==got.length?' next':''}" data-i="${i}" ${got.length<mode?'disabled':''} ${mode==9?`style="grid-area:${ring[i]}"`.replace(',','/'):''}>${i<got.length?big(got[i],i):'<div class="hole"></div>'}<i>${p}${i<got.length?`<em>${cards[got[i]][0]}</em>`:''}</i></button>`).join('');
+}
+function ask(){
+ const k=got.length,n=got[k-1],pos=spreads[mode][2];
+ $('pick').disabled=k>0&&k<mode;$('again').textContent=k?'Начать заново':'Перемешать';$('last').hidden=$('last').hidden||k>0;
+ if(k<mode){$('askT').textContent=pos[k];$('askP').textContent=(k?`Открылась карта «${cards[n][0]}». `:'')+`Карта ${k+1} из ${mode}: выбери ее в колоде.`}
+ else{$('askT').textContent=spreads[mode][0];$('askP').textContent='Все карты открыты. Нажми на любую, чтобы прочитать ее. Для нового гадания выбери расклад выше.'}
+}
+function follow(i){const t=$('table'),s=t.children[i];if(t.scrollWidth>t.clientWidth+4&&s)t.scrollTo({left:s.offsetLeft-t.offsetLeft-t.clientWidth/2+s.offsetWidth/2,behavior:calm?'auto':'smooth'})}
+function draw(btn){
+ if(!btn||got.length>=mode||btn.classList.contains('gone'))return;
+ const from=btn.firstElementChild.getBoundingClientRect(),i=got.length;
+ got.push(order[btn.dataset.i]);btn.classList.add('gone');btn.disabled=true;
+ table();ask();
+ const card=$('table').children[i].firstElementChild,to=card.getBoundingClientRect();
+ if(!calm){
+  const w=document.createElement('div');w.className='flip';card.replaceWith(w);w.append(card);w.insertAdjacentHTML('beforeend',`<div class="bk">${back}</div>`);
+  w.style.zIndex=5;
+  w.animate([{transform:`perspective(900px) translate(${from.left+from.width/2-to.left-to.width/2}px,${from.top+from.height/2-to.top-to.height/2}px) scale(${from.width/to.width}) rotateY(180deg)`},{transform:'perspective(900px) rotateY(180deg)',offset:.5},{transform:'perspective(900px) rotateY(0deg)'}],{duration:850,easing:'cubic-bezier(.3,.7,.3,1)'}).finished.finally(()=>w.isConnected&&w.replaceWith(card));
+ }
+ follow(got.length<mode?got.length:i);
+ if(got.length==mode){const m=got;setTimeout(()=>got===m&&finish(),calm?0:1100)}
+ else if(document.activeElement===document.body||btn===document.activeElement){const nx=live()[0];roam(live().find(b=>+b.dataset.i>+btn.dataset.i)||nx)}
+}
+const live=()=>[...$('fan').children].filter(b=>!b.disabled);
+function roam(b){if(!b)return;for(const x of $('fan').children)x.tabIndex=-1;b.tabIndex=0;b.focus({preventScroll:true})}
+
+const times=n=>n+(n%10>1&&n%10<5&&(n<10||n>20)?' раза':' раз');
+function pair(a,b){
+ const k=[a+1,b+1].sort((x,y)=>x-y).join('-');if(pairTexts[k])return pairTexts[k];
+ const x=cards[a][4],y=cards[b][4];
+ return x===y?`Оба образа возвращают к теме «${x}». Рассмотри, как их советы дополняют друг друга. ${cards[b][3]}`:`Встречаются две темы: «${x}» и «${y}». Попробуй соединить их, не жертвуя одной ради другой. ${cards[b][3]}`;
+}
+function finish(jump=true){
+ $('drawing').hidden=true;$('read').hidden=false;table();ask();
+ const code=mode+'-'+got.map(n=>n+1).join('-');store(code);hash('#'+code);
+ const a=got[0],z=got[mode-1],found=[],th={};
+ got.forEach((x,i)=>{th[cards[x][4]]=(th[cards[x][4]]||0)+1;got.slice(i+1).forEach(y=>{if(pairTexts[[x+1,y+1].sort((p,q)=>p-q).join('-')])found.push([x,y,i])})});
+ const top=Object.keys(th).sort((p,q)=>th[q]-th[p])[0];
+ const whole=`<p>Путь начинается с образа «${cards[a][0]}» и завершается образом «${cards[z][0]}». ${pair(a,z)}</p>`;
+ const theme=th[top]>1?`<p>Чаще других возвращается тема «${top}»: ${times(th[top])}. ${cards[got.find(n=>cards[n][4]===top)][3]}</p>`:'';
+ $('sum').innerHTML=`<h2>Общий смысл расклада</h2>${whole}${theme}`+(found.length?`<div class="pairs">${found.map(([x,y])=>`<div class="pair"><div>${big(x,got.indexOf(x))}${big(y,got.indexOf(y))}</div><section><h3>${cards[x][0]} и ${cards[y][0]}</h3><p>${pair(x,y)}</p></section></div>`).join('')}</div>`:'')+`<p>Читай карты как приглашение к размышлению, а не как неизбежный сценарий.</p>`;
+ $('paper').innerHTML=`<h1>${spreads[mode][0]}, 2027</h1>`+got.map((n,i)=>`<section><h2>${spreads[mode][2][i]}: ${cards[n][0]}</h2><p><b>${cards[n][1]}</b></p><p>${cards[n][2]}</p><p>${cards[n][3]}</p></section>`).join('')+whole+theme+found.map(([x,y])=>`<p><b>${cards[x][0]} и ${cards[y][0]}.</b> ${pair(x,y)}</p>`).join('');
+ show(0);if(jump)$('table').scrollIntoView({behavior:calm?'auto':'smooth',block:'start'});
+}
+function show(i){
+ cur=i;const n=got[i],c=cards[n],sp=spreads[mode];
+ [...$('table').children].forEach((s,k)=>s.setAttribute('aria-pressed',k==i));follow(i);
+ $('one').innerHTML=`${big(n,i)}<div><p class="pos">${sp[2][i]}</p><h2>${c[0]}</h2><p class="mean">${c[1]}</p><p class="txt">${c[2]}</p><p class="tip"><b>Практический совет</b>${c[3]}</p><p class="frame">${frames[sp[3][i]]}</p><div class="step"><button class="btn soft" id="prev" ${i?'':'disabled'}>Назад</button><button class="btn" id="next">${i<mode-1?'Дальше: '+sp[2][i+1].toLowerCase():'К общему смыслу'}</button></div></div>`;
+}
+function go(i){show(i);const y=$('one').getBoundingClientRect().top;if(y<0||y>innerHeight*.6)$('one').scrollIntoView({behavior:calm?'auto':'smooth',block:'start'})}
+function restore(code){
+ const v=String(code||'').split('-').map(Number),m=v.shift();
+ if(!spreads[m]||v.length!=m||new Set(v).size!=m||v.some(n=>!cards[n-1]))return false;
+ start(m);got=v.map(n=>n-1);finish(false);return true;
+}
+
+$('fan').onclick=e=>draw(e.target.closest('button'));
+$('fan').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const l=live(),b=l[l.indexOf(document.activeElement)+d];if(b){roam(b);b.scrollIntoView({block:'nearest',inline:'nearest'})}};
+$('rand').onclick=()=>{const l=live();draw(l[Math.random()*l.length|0])};
+$('again').onclick=()=>start();
+$('fresh').onclick=()=>{start();scrollTo({top:0,behavior:calm?'auto':'smooth'})};
+$('last').onclick=()=>restore(store());
+$('pick').onclick=e=>{if(e.target.name=='spread'&&(got.length==mode||e.target.value!=mode))start(e.target.value)};
+$('table').onclick=e=>{const s=e.target.closest('.slot');if(s&&got.length==mode)go(+s.dataset.i)};
+$('one').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='prev')go(cur-1);else if(cur<mode-1)go(cur+1);else $('sum').scrollIntoView({behavior:calm?'auto':'smooth'})};
+$('print').onclick=()=>print();$('print').hidden=self!==top;
+$('all').innerHTML=cards.map((c,n)=>`<div>${face(n,(n%7)/6,n%7)}<p>${c[1]}</p></div>`).join('');
+if(!restore(location.hash.slice(1)))start(7);
+}
 </script>
-<style is:global>
-*{box-sizing:border-box}body{margin:0;background:#203c4b;color:#f1e8d4;font-family:Georgia,serif;line-height:1.6}main{max-width:800px;margin:auto;padding:24px}a{color:inherit}header{text-align:center;padding:40px 0}small{letter-spacing:.2em}h1{font-size:clamp(32px,6vw,56px);line-height:1.1}button,select{font:inherit;padding:12px;border:1px solid #b5a17b;border-radius:8px;background:#294957;color:#f1e8d4;cursor:pointer;margin:6px 0}select{max-width:100%}button:disabled{opacity:.65;cursor:default}#deck{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:18px 0}.card{aspect-ratio:2/3;margin:0;min-width:0;padding:4px;overflow-wrap:anywhere;font-size:clamp(10px,2vw,18px);background:radial-gradient(ellipse,#365866,#182e39);outline:1px solid #b5a17b;outline-offset:-5px}.card[aria-pressed=true]{background:#9a734a;color:white}#reveal{width:100%;background:#b5a17b;color:#172e39}article{border-top:1px solid #b5a17b;padding:12px 0}h2{font-size:20px}details,footer{margin-top:32px}footer{font-size:14px}li{margin:8px 0}@media(max-width:450px){main{padding:16px}#deck{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media print{body{background:white;color:black}#deck,#shuffle,#reveal,#status,select,label,details,button{display:none}article{break-inside:avoid}}</style></body></html>
+</body>
+</html>
